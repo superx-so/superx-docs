@@ -3,7 +3,7 @@ title: "Authentication"
 description: "API keys, scopes and how to keep them safe."
 ---
 
-Every request to the SuperX API (except `GET /v1/docs`) is authenticated with an API key in the `Authorization` header:
+Every request to the SuperX API (except `GET /v1/docs` and `GET /v1/plans`) is authenticated with an API key in the `Authorization` header:
 
 ```
 Authorization: Bearer sxk_...
@@ -12,6 +12,8 @@ Authorization: Bearer sxk_...
 There is no other authentication method on this surface: no session tokens, no OAuth, no cookies.
 
 ## Creating keys
+
+No SuperX account yet? See [Plans and buying](/plans) for prices, the free trial and checkout links. A key only works while the account has a plan that includes the API (Pro, Advanced or Ultra).
 
 Create and manage keys in the SuperX app under **Account > API / MCP / CLI**. You can hold up to 10 active keys. Each key has a name, a creation date and a last-used date so you can tell them apart and retire stale ones.
 
@@ -37,7 +39,7 @@ API keys are server-side secrets:
 
 ## Subscription requirement
 
-API access follows your SuperX subscription (active, trialing, or team-billed all work). When a subscription lapses, requests return `403` until you resubscribe. Keys are not deleted on lapse; they resume working when the subscription is active again. Note that this specific `403` uses a legacy body shape, documented in [Errors](/errors).
+API access follows your SuperX subscription (active, trialing, or team-billed all work) and is included in Pro, Advanced and Ultra, not in the Extension plan. See [Plans and buying](/plans). When a subscription lapses, requests return `403` until you resubscribe. Keys are not deleted on lapse; they resume working when the subscription is active again. Note that this specific `403` uses a legacy body shape, documented in [Errors](/errors).
 
 ## Failed authentication
 

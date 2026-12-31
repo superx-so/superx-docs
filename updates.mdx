@@ -3,6 +3,19 @@ title: "Changelog"
 description: "API changes, newest first."
 ---
 
+## 2026-12-31: Plans and prices without a key
+
+You can now read what SuperX costs and how to buy it before you have an account.
+
+**API**
+
+- New `GET /v1/plans`, with no API key needed: every plan with its monthly and yearly price, trial, limits, whether it includes the API, and checkout links
+- The `401` errors and the "no active subscription" `403` errors now say where to create a key, see prices and start a plan. Error codes and prefixes are unchanged
+
+**Docs**
+
+- New [Plans and buying](/plans) page, with steps for an AI agent buying for a person
+
 ## 2026-10-07: Remixing your own post keeps its subject
 
 A remix can now be told who originally posted the text. When that is the account's own handle, the remix keeps the post's subject, products, names and numbers and freshens only the wording, instead of re-grounding it in the profile. Leave it out and nothing changes.

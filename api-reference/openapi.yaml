@@ -7,7 +7,7 @@ info:
     scheduling data over REST.
 
     All endpoints require an API key (`Authorization: Bearer sxk_...`) except
-    `GET /v1/docs`. Keys are created in the SuperX app under Account > API / MCP / CLI
+    `GET /v1/docs` and `GET /v1/plans`. Keys are created in the SuperX app under Account > API / MCP / CLI
     and are server-side secrets.
 
     Timestamps are UTC ISO-8601 in both directions; inputs must carry an explicit
@@ -9036,6 +9036,69 @@ paths:
         "502": { $ref: "#/components/responses/UpstreamError" }
         "503": { $ref: "#/components/responses/UpstreamUnavailable" }
 
+  /v1/plans:
+    get:
+      tags: [Meta]
+      operationId: listPlans
+      summary: Plans, prices and buy links
+      description: |
+        Every SuperX plan with its prices, trial, limits and checkout links.
+        No authentication required, so an agent without a key can read what
+        SuperX costs and how to buy it. See [Plans and buying](/plans) for the
+        steps. Responses may be cached for up to one hour.
+      security: []
+      responses:
+        "200":
+          description: The plan list.
+          headers:
+            Cache-Control:
+              description: "`public, max-age=3600`"
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanList" }
+              example:
+                data:
+                  - id: pro
+                    name: "Pro"
+                    summary: "The essentials to post consistently on X (Twitter): scheduling, X Articles, a Signal Agent, Auto DMs, and the API, MCP server and CLI."
+                    currency: "USD"
+                    prices:
+                      monthly: { amount: 49, interval: "month" }
+                      yearly: { amount: 490, interval: "year" }
+                    trial:
+                      days: 3
+                      card_required: true
+                      who_qualifies: "First-time buyers only"
+                      where_it_applies: "Signed-in checkout only, monthly or yearly. Checkout without an account has no trial."
+                      api_limits: { reads_per_minute: 15, reads_per_day: 2000, writes_per_minute: 5, writes_per_day: 50 }
+                    limits:
+                      connected_x_accounts: 5
+                      posts_per_month: 500
+                      ai_credits_per_month: 750
+                      signal_agents: 1
+                      leads_per_day: 750
+                      auto_dms_per_month: 1000
+                      article_covers_per_month: 10
+                      api: { reads_per_minute: 30, reads_per_day: 5000, writes_per_minute: 10, writes_per_day: 300 }
+                    includes_web_app: true
+                    includes_api: true
+                    includes_extension: true
+                    checkout:
+                      signed_in:
+                        monthly: "https://app.superx.so/login?ref=api-plans&redirect=%2Fupgrade%3Fplan%3Dpro%26billing%3Dmonthly"
+                        yearly: "https://app.superx.so/login?ref=api-plans&redirect=%2Fupgrade%3Fplan%3Dpro%26billing%3Dyearly"
+                      no_account: "https://api.superx.so/guest-checkout/pro?ref=api-plans"
+                notes:
+                  amounts: "Prices are in whole US dollars, not cents."
+                  tax: "Tax may be added at checkout, depending on the buyer's location."
+                links:
+                  pricing: "https://superx.so/pricing"
+                  plans: "https://api.superx.so/v1/plans"
+                  docs: "https://docs.superx.so"
+                  sign_up: "https://app.superx.so/login?ref=api-plans"
+                  api_keys: "https://app.superx.so/account?tab=api"
+
   /v1/docs:
     get:
       tags: [Meta]
@@ -9165,6 +9228,138 @@ components:
         minimum: 1
 
   schemas:
+    PlanPrice:
+      type: object
+      required: [amount, interval]
+      properties:
+        amount:
+          type: number
+          description: Whole US dollars, not cents. Tax may be added at checkout.
+        interval:
+          type: string
+          enum: [month, year]
+        regular_amount:
+          type: number
+          description: The normal price, present only while a lower launch price applies.
+        note:
+          type: string
+          description: Plain-English note about this price, when there is one.
+
+    PlanApiLimits:
+      type: object
+      required: [reads_per_minute, reads_per_day, writes_per_minute, writes_per_day]
+      properties:
+        reads_per_minute: { type: integer }
+        reads_per_day: { type: integer }
+        writes_per_minute: { type: integer }
+        writes_per_day: { type: integer }
+
+    Plan:
+      type: object
+      required: [id, name, summary, currency, prices, trial, limits, includes_web_app, includes_api, includes_extension, checkout]
+      properties:
+        id:
+          type: string
+          enum: [extension, pro, advanced, ultra]
+        name: { type: string }
+        summary: { type: string }
+        currency:
+          type: string
+          enum: [USD]
+        prices:
+          type: object
+          required: [monthly, yearly]
+          properties:
+            monthly: { $ref: "#/components/schemas/PlanPrice" }
+            yearly:
+              description: Null when the plan is monthly only.
+              oneOf:
+                - $ref: "#/components/schemas/PlanPrice"
+                - type: "null"
+        trial:
+          description: Null when the plan has no trial.
+          oneOf:
+            - type: object
+              required: [days, card_required, who_qualifies, where_it_applies, api_limits]
+              properties:
+                days: { type: integer }
+                card_required: { type: boolean }
+                who_qualifies: { type: string }
+                where_it_applies: { type: string }
+                api_limits:
+                  description: The API limits that apply during the trial.
+                  allOf:
+                    - $ref: "#/components/schemas/PlanApiLimits"
+            - type: "null"
+        limits:
+          type: object
+          description: |
+            Only the limits that apply to or change on this plan are listed.
+            Advanced includes everything in Pro, and Ultra includes everything
+            in Advanced. Lower limits apply during the trial; `notes.limits`
+            lists them.
+          properties:
+            connected_x_accounts:
+              type: integer
+              description: X accounts you can link on top of the main X account you sign in with.
+            posts_per_month: { type: integer }
+            ai_credits_per_month: { type: integer }
+            engage_replies_per_month: { type: integer }
+            signal_agents: { type: integer }
+            leads_per_day: { type: integer }
+            auto_dms_per_month: { type: integer }
+            article_covers_per_month: { type: integer }
+            api: { $ref: "#/components/schemas/PlanApiLimits" }
+        includes_web_app: { type: boolean }
+        includes_api:
+          type: boolean
+          description: Whether the plan includes the REST API, MCP server and CLI.
+        includes_extension: { type: boolean }
+        checkout:
+          type: object
+          required: [signed_in, no_account]
+          properties:
+            signed_in:
+              description: |
+                Links that ask the buyer to sign in with X first, then open
+                this plan. The trial and yearly billing are only available
+                here. Null when the plan has no signed-in link.
+              oneOf:
+                - type: object
+                  required: [monthly, yearly]
+                  properties:
+                    monthly: { type: string, format: uri }
+                    yearly: { type: string, format: uri }
+                - type: "null"
+            no_account:
+              type: [string, "null"]
+              format: uri
+              description: |
+                Goes straight to payment: monthly only, no trial, charged
+                today. The buyer signs in with X once afterwards. Null when
+                the plan is not on sale without an account right now.
+
+    PlanList:
+      type: object
+      required: [data, notes, links]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Plan" }
+        notes:
+          type: object
+          description: Plain-English rules on tax, renewal, limits and the two checkouts, keyed by topic.
+          additionalProperties: { type: string }
+        links:
+          type: object
+          required: [pricing, plans, docs, sign_up, api_keys]
+          properties:
+            pricing: { type: string, format: uri }
+            plans: { type: string, format: uri }
+            docs: { type: string, format: uri }
+            sign_up: { type: string, format: uri }
+            api_keys: { type: string, format: uri }
+
     ErrorEnvelope:
       type: object
       required: [error]
@@ -9262,7 +9457,7 @@ components:
       properties:
         error:
           type: string
-          example: "subscription_required: The SuperX API requires an active subscription"
+          example: "subscription_required: The SuperX API requires an active subscription. Start or manage a plan at https://app.superx.so/upgrade (Pro, Advanced and Ultra include the API). Prices: https://superx.so/pricing or https://api.superx.so/v1/plans"
 
     Pagination:
       type: object
@@ -12380,7 +12575,7 @@ components:
           example:
             error:
               code: invalid_api_key
-              message: "Unknown or revoked API key"
+              message: "Unknown or revoked API key. Create a key at https://app.superx.so/account?tab=api (needs a Pro, Advanced or Ultra plan). No plan yet? See prices at https://superx.so/pricing or https://api.superx.so/v1/plans and sign up at https://app.superx.so/login?ref=api-plans"
 
     SubscriptionRequired:
       description: |
@@ -12395,7 +12590,7 @@ components:
               - $ref: "#/components/schemas/LegacyErrorEnvelope"
               - $ref: "#/components/schemas/ErrorEnvelope"
           example:
-            error: "subscription_required: The SuperX API requires an active subscription"
+            error: "subscription_required: The SuperX API requires an active subscription. Start or manage a plan at https://app.superx.so/upgrade (Pro, Advanced and Ultra include the API). Prices: https://superx.so/pricing or https://api.superx.so/v1/plans"
 
     WriteForbidden:
       description: Read-only key (`insufficient_scope`), an account shared with you (`writes_main_account_only`; shared accounts are read-only through the API, your own linked accounts are not), or a lapsed subscription (legacy string envelope).
