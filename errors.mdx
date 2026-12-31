@@ -16,20 +16,31 @@ Errors return an appropriate HTTP status and this JSON body:
 }
 ```
 
+A `401` also tells you how to get a key:
+
+```json
+{
+  "error": {
+    "code": "invalid_api_key",
+    "message": "Unknown or revoked API key. Create a key at https://app.superx.so/account?tab=api (needs a Pro, Advanced or Ultra plan). No plan yet? See prices at https://superx.so/pricing or https://api.superx.so/v1/plans and sign up at https://app.superx.so/login?ref=api-plans"
+  }
+}
+```
+
 `code` is stable and machine-readable; branch on it, not on `message` (messages may be reworded). Rate-limit errors add a `retry_after` field inside the envelope, and credit errors add `credits_required`, `credits_remaining` and `reset_at` (a unix timestamp in seconds). Fields are only ever added, never removed, so ignore ones you do not use.
 
 ## Legacy exception: subscription errors
 
-One middleware predates the v1 envelope and is shared with the SuperX app, so two subscription-related responses use a **plain string** `error` field instead of the object envelope:
+One middleware predates the v1 envelope and is shared with the SuperX app, so subscription-related responses use a **plain string** `error` field instead of the object envelope:
 
 ```json
-{ "error": "subscription_required: The SuperX API requires an active subscription" }
+{ "error": "subscription_required: The SuperX API requires an active subscription. Start or manage a plan at https://app.superx.so/upgrade (Pro, Advanced and Ultra include the API). Prices: https://superx.so/pricing or https://api.superx.so/v1/plans" }
 ```
 
-- `403` when the subscription has lapsed (string starts with `subscription_required:`)
+- `403` when there is no active subscription. The string starts with `subscription_required:`, `subscription_inactive:`, `subscription_expired:` or `subscription_not_found:`, and ends with where to start or manage a plan
 - `500` if subscription verification itself fails (string starts with `internal_error:`)
 
-To handle every case, check whether `error` is a string or an object. All other errors, including every other `403`, use the object envelope.
+Match on the prefix before the colon, not on the rest of the string. To handle every case, check whether `error` is a string or an object. All other errors, including every other `403`, use the object envelope.
 
 ## Error codes
 
@@ -53,8 +64,8 @@ To handle every case, check whether `error` is a string or an object. All other 
 | 400 | `dataset_has_no_people` | The dataset holds no people to add to a contact list: own-content datasets (`has_people: false`) hold posts, and rows without an X account id are skipped |
 | 400 | `not_enough_posts` | `POST /v1/context/style-guide/regenerate` needs at least 5 recent posts on the account to read a style from. Terminal until the account posts more |
 | 400 | `account_not_linked` | `POST /v1/dm/campaigns` needs a connected X account on the sending account; connect it in the SuperX app |
-| 401 | `unauthorized` | Missing or malformed `Authorization` header |
-| 401 | `invalid_api_key` | Unknown or revoked key |
+| 401 | `unauthorized` | Missing or malformed `Authorization` header. The message says where to create a key, see prices and sign up |
+| 401 | `invalid_api_key` | Unknown or revoked key. The message says where to create a key, see prices and sign up |
 | 403 | `insufficient_scope` | Read-only key used on a non-GET endpoint |
 | 403 | `writes_main_account_only` | Write attempted for an account shared with you (shared accounts are read-only through the API), or a `/v1/tags` write for an account other than your main account. Your own linked accounts accept writes |
 | 403 | `editor_restricted` | Context write on an account shared with you with `editor` permission; only the owner can change those settings (queue settings stay editable) |
@@ -63,7 +74,8 @@ To handle every case, check whether `error` is a string or an object. All other 
 | 403 | `reauth_required` | The connected X account must be re-authorized in the SuperX app before it can publish. Returned by `scheduled_for: "now"` and article publishing |
 | 403 | `dm_not_in_plan` | The account's plan carries no DM allowance, so `POST /v1/dm/campaigns` cannot queue anything. Check `GET /v1/dm/limits` |
 | 403 | `cap_reached` | A plan limit on signal agents, or on the signals one agent may hold, is reached. Pause or delete one, or upgrade |
-| 403 | (legacy string) | Subscription lapsed; see above |
+| 403 | `plan_upgrade_required` | The key owner is on the Extension plan, which does not include the API. Upgrade to Pro, Advanced or Ultra |
+| 403 | (legacy string) | No active subscription; see above and [Plans and buying](/plans) |
 | 404 | `account_not_found` | `account_id` is not one of your accounts |
 | 404 | `not_found` | No such resource for this account (for example a scheduled post id) |
 | 404 | `contact_not_found` | The id is not one of the account's contacts. Returned by `GET /v1/contacts/{id}` and `POST /v1/contacts/{id}/notes`; contacts are your engagers, contact-list members and signal leads |

@@ -1,0 +1,97 @@
+---
+title: "Plans and buying"
+description: "SuperX prices, trial rules, API access by plan, and how a person or an AI agent can buy a plan."
+---
+
+SuperX is a paid Twitter/X growth tool. The same subscription covers the web app, the Chrome extension, and the API, MCP server and CLI on the plans that include them.
+
+The same data is available as JSON, with no API key, at [`GET https://api.superx.so/v1/plans`](https://api.superx.so/v1/plans).
+
+## Prices
+
+| Plan | Monthly | Yearly | Free trial | Web app | API, MCP and CLI | Chrome extension |
+| --- | --- | --- | --- | --- | --- | --- |
+| Extension | $19 | Not offered | None | No | No | Yes |
+| Pro | $49 | $490 | 3 days | Yes | Yes | Yes |
+| Advanced | $49 (launch price, normally $99) | $490 | 3 days | Yes | Yes | Yes |
+| Ultra | $199 | $1,992 | 3 days | Yes | Yes | Yes |
+
+- Prices are in US dollars. Tax may be added at checkout, depending on the buyer's location.
+- Every plan renews automatically, each month or each year, until it is cancelled.
+
+## Free trial
+
+- The trial lasts 3 days and is for first-time buyers only.
+- It is available on Pro, Advanced and Ultra, monthly or yearly, and only through the signed-in checkout.
+- A card is required to start it. When the trial ends, the plan renews at the price above unless it was cancelled first.
+- Trial usage limits are lower than the paid plan's, whichever plan is on trial: 25 AI credits a day, 50 posts, 50 Engage replies, 50 Auto DMs, 1 Signal Agent with 150 leads a day, and the Trial API limits [below](#api-access-by-plan).
+- The Extension plan has no trial.
+- Checkout without an account has no trial on any plan. The card is charged the same day.
+
+## API access by plan
+
+Pro, Advanced and Ultra include the REST API, the [MCP server](/mcp-server) and the [CLI](/cli). The Extension plan does not.
+
+| Plan | Reads per minute | Reads per day | Writes per minute | Writes per day |
+| --- | --- | --- | --- | --- |
+| Trial | 15 | 2,000 | 5 | 50 |
+| Pro | 30 | 5,000 | 10 | 300 |
+| Advanced | 120 | 20,000 | 30 | 1,000 |
+| Ultra | 400 | 60,000 | 60 | 2,000 |
+
+For posts, AI credits and other plan limits, read [`GET /v1/plans`](https://api.superx.so/v1/plans) or the [pricing page](https://superx.so/pricing). [Rate limits](/rate-limits) covers the API request limits.
+
+## Two ways to buy
+
+Both end on a Stripe checkout page.
+
+| | Signed-in checkout | Checkout without an account |
+| --- | --- | --- |
+| Sign in with X | Before paying | Once, after paying |
+| Plans | Pro, Advanced, Ultra | Extension, Pro, Advanced, Ultra |
+| Billing | Monthly or yearly | Monthly only |
+| Free trial | 3 days for first-time buyers | None, charged today |
+
+**Already have a SuperX plan?** Sign in and change it from your account. Do not use the checkout without an account, because it starts a separate subscription.
+
+### Signed-in checkout
+
+Each link asks the person to sign in with X, then opens the upgrade page for that plan.
+
+| Plan | Monthly | Yearly |
+| --- | --- | --- |
+| Pro | [Pro monthly, $49](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dpro%26billing%3Dmonthly) | [Pro yearly, $490](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dpro%26billing%3Dyearly) |
+| Advanced | [Advanced monthly, $49](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dadvanced%26billing%3Dmonthly) | [Advanced yearly, $490](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dadvanced%26billing%3Dyearly) |
+| Ultra | [Ultra monthly, $199](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dultra%26billing%3Dmonthly) | [Ultra yearly, $1,992](https://app.superx.so/login?ref=docs&redirect=%2Fupgrade%3Fplan%3Dultra%26billing%3Dyearly) |
+
+### Checkout without an account
+
+Each link goes straight to Stripe. It is monthly only, there is no trial, and the card is charged today.
+
+| Plan | Price | Link |
+| --- | --- | --- |
+| Extension | $19 per month | <a href="https://api.superx.so/guest-checkout/extension?ref=docs" className="link" target="_blank" rel="nofollow noreferrer">Buy Extension without an account</a> |
+| Pro | $49 per month | <a href="https://api.superx.so/guest-checkout/pro?ref=docs" className="link" target="_blank" rel="nofollow noreferrer">Buy Pro without an account</a> |
+| Advanced | $49 per month | <a href="https://api.superx.so/guest-checkout/advanced?ref=docs" className="link" target="_blank" rel="nofollow noreferrer">Buy Advanced without an account</a> |
+| Ultra | $199 per month | <a href="https://api.superx.so/guest-checkout/ultra?ref=docs" className="link" target="_blank" rel="nofollow noreferrer">Buy Ultra without an account</a> |
+
+After paying, the buyer signs in with X once. The plan links to their SuperX account by email, so use the email address on their X account at checkout. If the emails differ, signing in on the normal login page does not link the plan. The buyer has to sign in from the page Stripe returns to after payment, so keep that page's full URL. The URL is private to the buyer.
+
+If one of these links opens the [pricing page](https://superx.so/pricing) instead of Stripe, checkout without an account is not available for that plan right now. Use the signed-in link.
+
+## For AI agents buying for a person
+
+1. Read `GET https://api.superx.so/v1/plans` or the table above. If the person needs the API, MCP server or CLI, choose Pro, Advanced or Ultra.
+2. Ask whether they already have a SuperX plan. If they do, stop and have them sign in and change it.
+3. Confirm the plan, the price, the billing period, that it renews automatically, and whether they want the 3-day trial.
+4. Pick the checkout:
+   - For the trial or yearly billing, open the signed-in link. **The person must sign in with X themselves before you can continue to payment.**
+   - For monthly billing with no trial, open the link without an account. Use the email address on the person's X account. Tell them the card is charged today.
+5. Pay on the Stripe page with a payment method the person has approved for this purchase.
+6. **If you used the checkout without an account, hand back to the person here.** After payment, Stripe returns to a page on app.superx.so. Give the person the exact, full URL of that page and ask them to open it and sign in with X once.
+   - If the checkout email differs from the email on their X account, signing in at app.superx.so/login will not link the plan. They have to use that URL.
+   - The URL is private to the buyer. Send it only to them, and do not post it, log it or share it with anyone else.
+   - Until they sign in, the plan is paid for but not linked to a SuperX account.
+7. For API access, ask the person to finish setup and create a key at [app.superx.so/account?tab=api](https://app.superx.so/account?tab=api). The key is shown once. Then follow [Authentication](/authentication) or [MCP server](/mcp-server).
+
+SuperX has no API for creating an account, connecting X or creating an API key. A person does those steps in the app.

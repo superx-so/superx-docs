@@ -22,7 +22,7 @@
         "groups": [
           {
             "group": "Getting Started",
-            "pages": ["introduction", "authentication", "accounts"]
+            "pages": ["introduction", "plans", "authentication", "accounts"]
           },
           {
             "group": "Using the API",
